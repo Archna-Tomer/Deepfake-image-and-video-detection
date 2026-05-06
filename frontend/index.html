@@ -1,0 +1,717 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>DeepFake Detector</title><link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/><style>
+  
+  :root {
+  
+    --bg:      #09090f;
+  
+    --surface: #111118;
+  
+    --border:  #1c1c2a;
+  
+    --accent:  #00f5c4;
+  
+    --danger:  #ff4e6a;
+  
+    --warn:    #ffc800;
+  
+    --text:    #e8e8f0;
+  
+    --muted:   #55556a;
+  
+    --radius:  14px;
+  
+  }
+  
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  
+
+  
+  body {
+  
+    background: var(--bg);
+  
+    color: var(--text);
+  
+    font-family: 'Syne', sans-serif;
+  
+    min-height: 100vh;
+  
+    display: flex;
+  
+    flex-direction: column;
+  
+    align-items: center;
+  
+    padding: 44px 20px 100px;
+  
+    background-image:
+  
+      radial-gradient(ellipse 55% 35% at 75% 8%,  rgba(0,245,196,.07) 0%, transparent 60%),
+  
+      radial-gradient(ellipse 45% 30% at 15% 85%, rgba(255,78,106,.06) 0%, transparent 60%);
+  
+  }
+  
+
+  
+  /* ── Header ── */
+  
+  header { text-align: center; margin-bottom: 44px; animation: fadeDown .6s ease both; }
+  
+  .tag {
+  
+    font-family: 'Space Mono', monospace; font-size: 11px;
+  
+    letter-spacing: 4px; color: var(--accent); text-transform: uppercase; margin-bottom: 12px;
+  
+  }
+  
+  h1 { font-size: clamp(2rem,5vw,3.2rem); font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+  
+  h1 span { color: var(--accent); }
+  
+  header p { margin-top: 10px; color: var(--muted); font-size: 14px; font-family: 'Space Mono', monospace; }
+  
+
+  
+  /* ── Mode Toggle ── */
+  
+  .mode-toggle {
+  
+    display: flex; gap: 8px; margin-bottom: 24px;
+  
+    background: var(--surface); border: 1px solid var(--border);
+  
+    border-radius: 99px; padding: 5px;
+  
+  }
+  
+  .mode-btn {
+  
+    padding: 10px 28px; border-radius: 99px; border: none;
+  
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  
+    cursor: pointer; transition: all .2s; background: transparent; color: var(--muted);
+  
+  }
+  
+  .mode-btn.active { background: var(--accent); color: #09090f; }
+  
+
+  
+  /* ── Card ── */
+  
+  .card {
+  
+    background: var(--surface); border: 1px solid var(--border);
+  
+    border-radius: var(--radius); padding: 32px;
+  
+    width: 100%; max-width: 660px;
+  
+    animation: fadeUp .6s ease .1s both;
+  
+  }
+  
+
+  
+  /* ── Drop Zone ── */
+  
+  #dropzone {
+  
+    border: 2px dashed var(--border); border-radius: var(--radius);
+  
+    padding: 52px 24px; text-align: center; cursor: pointer;
+  
+    transition: border-color .2s, background .2s; position: relative;
+  
+  }
+  
+  #dropzone.drag-over { border-color: var(--accent); background: rgba(0,245,196,.04); }
+  
+  #dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  
+  .drop-icon   { font-size: 42px; margin-bottom: 12px; display: block; transition: transform .3s; }
+  
+  .drop-title  { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  
+  .drop-sub    { font-size: 13px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  
+
+  
+  /* ── File Info ── */
+  
+  #file-info {
+  
+    display: none; align-items: center; gap: 12px; margin-top: 18px;
+  
+    padding: 13px 16px; background: rgba(255,255,255,.03);
+  
+    border: 1px solid var(--border); border-radius: 8px;
+  
+  }
+  
+  .fi-icon   { font-size: 22px; }
+  
+  .fi-name   { font-size: 14px; font-weight: 700; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  
+  .fi-size   { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; }
+  
+  .fi-remove { cursor: pointer; color: var(--muted); font-size: 18px; transition: color .2s; }
+  
+  .fi-remove:hover { color: var(--danger); }
+  
+
+  
+  /* ── Submit ── */
+  
+  #submit-btn {
+  
+    margin-top: 22px; width: 100%; padding: 16px;
+  
+    background: var(--accent); color: #09090f;
+  
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800;
+  
+    letter-spacing: 1px; border: none; border-radius: var(--radius);
+  
+    cursor: pointer; transition: opacity .2s, transform .1s; text-transform: uppercase;
+  
+  }
+  
+  #submit-btn:disabled { opacity: .3; cursor: not-allowed; }
+  
+  #submit-btn:not(:disabled):hover  { opacity: .85; }
+  
+  #submit-btn:not(:disabled):active { transform: scale(.98); }
+  
+
+  
+  /* ── Loader ── */
+  
+  #loader {
+  
+    display: none; width: 100%; max-width: 660px;
+  
+    margin-top: 16px; padding: 32px;
+  
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  
+    flex-direction: column; align-items: center; gap: 14px; text-align: center;
+  
+  }
+  
+  .spinner {
+  
+    width: 44px; height: 44px; border: 3px solid var(--border);
+  
+    border-top-color: var(--accent); border-radius: 50%;
+  
+    animation: spin .85s linear infinite;
+  
+  }
+  
+  #loader p { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--muted); }
+  
+
+  
+  /* ── Result ── */
+  
+  #result {
+  
+    display: none; width: 100%; max-width: 660px;
+  
+    margin-top: 16px; border-radius: var(--radius); overflow: hidden;
+  
+    animation: fadeUp .4s ease both;
+  
+  }
+  
+
+  
+  /* verdict header */
+  
+  .result-header { padding: 26px 28px 20px; display: flex; align-items: center; gap: 16px; }
+  
+  .result-header.real { background: rgba(0,245,196,.08); border: 1px solid rgba(0,245,196,.22); }
+  
+  .result-header.fake { background: rgba(255,78,106,.08); border: 1px solid rgba(255,78,106,.22); }
+  
+  .verdict-icon  { font-size: 36px; }
+  
+  .verdict-type  { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; font-family: 'Space Mono', monospace; margin-bottom: 4px; }
+  
+  .verdict-type.real { color: var(--accent); }
+  
+  .verdict-type.fake { color: var(--danger); }
+  
+  .verdict-text  { font-size: 26px; font-weight: 800; }
+  
+
+  
+  /* confidence */
+  
+  .conf-wrap  { padding: 18px 28px; border: 1px solid var(--border); border-top: none; }
+  
+  .conf-label { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  
+  .conf-track { height: 8px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  
+  .conf-fill  { height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.4,0,.2,1); width: 0%; }
+  
+  .conf-fill.real { background: var(--accent); }
+  
+  .conf-fill.fake { background: var(--danger); }
+  
+
+  
+  /* meta */
+  
+  .meta-row { padding: 14px 28px; border: 1px solid var(--border); border-top: none; display: flex; gap: 24px; flex-wrap: wrap; }
+  
+  .meta-item { display: flex; flex-direction: column; gap: 2px; }
+  
+  .meta-key  { font-family: 'Space Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  
+  .meta-val  { font-size: 14px; font-weight: 700; }
+  
+
+  
+  /* per-frame bars (video only) */
+  
+  #frames-section { padding: 20px 28px 28px; border: 1px solid var(--border); border-top: none; }
+  
+  .frames-title { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+  
+  .frame-bars   { display: flex; align-items: flex-end; gap: 5px; height: 60px; }
+  
+  .frame-bar    { flex: 1; border-radius: 4px 4px 0 0; min-height: 4px; position: relative; transition: height .6s ease; }
+  
+  .frame-bar:hover::after {
+  
+    content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  
+    background: #1e1e2e; color: var(--text); font-size: 10px; font-family: 'Space Mono', monospace;
+  
+    padding: 3px 6px; border-radius: 4px; white-space: nowrap; pointer-events: none;
+  
+  }
+  
+
+  
+  /* heatmap (image only) */
+  
+  #heatmap-section { padding: 20px 28px 28px; border: 1px solid var(--border); border-top: none; }
+  
+  .heatmap-title { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+  
+  #heatmap-img   { width: 100%; max-width: 224px; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  
+
+  
+  /* mock badge */
+  
+  .mock-badge {
+  
+    display: inline-flex; align-items: center; gap: 6px;
+  
+    padding: 6px 14px; background: rgba(255,200,0,.07);
+  
+    border: 1px solid rgba(255,200,0,.22); border-radius: 6px;
+  
+    font-family: 'Space Mono', monospace; font-size: 11px; color: var(--warn);
+  
+    margin: 0 28px 20px;
+  
+  }
+  
+
+  
+  /* ── Animations ── */
+  
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+  
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+  
+  @keyframes spin     { to { transform:rotate(360deg); } }
+  
+</style></head><body><header>  <div class="tag">⬡ ResNet50 · MViTv2 · Detector</div>  <h1>Deep<span>Fake</span><br/>Detector</h1>  <p>Analyse images or videos for manipulation</p></header><!-- Mode Toggle --><div class="mode-toggle"><button class="mode-btn active" id="btn-image" onclick="setMode('image')">🖼 Image</button>
+
+<button class="mode-btn"        id="btn-video" onclick="setMode('video')">🎬 Video</button>
+
+</div><!-- Upload Card --><div class="card">  <div id="dropzone"><input type="file" id="file-input"/>
+
+<span class="drop-icon" id="drop-icon">🖼️</span>
+
+<div class="drop-title">Drop your file here</div>
+
+<div class="drop-sub"  id="drop-sub">jpg · jpeg · png · webp</div>
+
+  </div>  <div id="file-info"><span class="fi-icon" id="fi-icon">🖼</span>
+
+<span class="fi-name" id="fi-name">—</span>
+
+<span class="fi-size" id="fi-size">—</span>
+
+<span class="fi-remove" id="fi-remove">✕</span>
+
+  </div><button id="submit-btn" disabled>Analyse</button>
+
+</div><!-- Loader --><div id="loader">  <div class="spinner"></div>  <p id="loader-msg">Uploading…</p></div><!-- Result --><div id="result">  <div class="result-header" id="result-header"><div class="verdict-icon" id="verdict-icon">—</div>
+
+<div>
+
+  <div class="verdict-type" id="verdict-type">Verdict</div>
+
+  <div class="verdict-text" id="verdict-text">—</div>
+
+</div>
+
+  </div>  <div class="conf-wrap"><div class="conf-label"><span>Confidence</span><span id="conf-pct">—</span></div>
+
+<div class="conf-track"><div class="conf-fill" id="conf-fill"></div></div>
+
+  </div>  <div class="meta-row"><div class="meta-item"><span class="meta-key">File</span><span class="meta-val" id="meta-file">—</span></div>
+
+<div class="meta-item"><span class="meta-key">Model</span><span class="meta-val" id="meta-model">—</span></div>
+
+<div class="meta-item" id="meta-frames-item" style="display:none">
+
+  <span class="meta-key">Frames</span><span class="meta-val" id="meta-frames">—</span>
+
+</div>
+
+  </div>  <!-- Video: per-frame chart -->  <div id="frames-section" style="display:none"><div class="frames-title">Per-frame manipulation score</div>
+
+<div class="frame-bars" id="frame-bars"></div>
+
+  </div>  <!-- Image: GradCAM heatmap -->  <div id="heatmap-section" style="display:none"><div class="heatmap-title">GradCAM — attention heatmap</div>
+
+<img id="heatmap-img" src="" alt="Heatmap"/>
+
+  </div>  <div class="mock-badge" id="mock-badge" style="display:none">⚠ Mock mode active — place the .pth file in backend folder
+
+  </div></div><script>
+  
+const API  = "http://127.0.0.1:8000";
+  
+let mode   = "image";   // "image" | "video"
+  
+let selectedFile = null;
+  
+
+  
+const IMAGE_ACCEPT = ".jpg,.jpeg,.png,.webp,.bmp";
+  
+const VIDEO_ACCEPT = ".mp4,.avi,.mov,.mkv";
+  
+
+  
+const fileInput   = document.getElementById("file-input");
+  
+const dropzone    = document.getElementById("dropzone");
+  
+const dropIcon    = document.getElementById("drop-icon");
+  
+const dropSub     = document.getElementById("drop-sub");
+  
+const fileInfo    = document.getElementById("file-info");
+  
+const fiIcon      = document.getElementById("fi-icon");
+  
+const fiName      = document.getElementById("fi-name");
+  
+const fiSize      = document.getElementById("fi-size");
+  
+const fiRemove    = document.getElementById("fi-remove");
+  
+const submitBtn   = document.getElementById("submit-btn");
+  
+const loader      = document.getElementById("loader");
+  
+const loaderMsg   = document.getElementById("loader-msg");
+  
+const resultBox   = document.getElementById("result");
+  
+
+  
+function setMode(m) {
+  
+  mode = m;
+  
+  document.getElementById("btn-image").classList.toggle("active", m === "image");
+  
+  document.getElementById("btn-video").classList.toggle("active", m === "video");
+  
+  dropIcon.textContent = m === "image" ? "🖼️" : "🎬";
+  
+  dropSub.textContent  = m === "image" ? "jpg · jpeg · png · webp" : "mp4 · avi · mov · mkv";
+  
+  fileInput.accept     = m === "image" ? IMAGE_ACCEPT : VIDEO_ACCEPT;
+  
+  fiIcon.textContent   = m === "image" ? "🖼" : "🎞";
+  
+  clearFile();
+  
+  resultBox.style.display = "none";
+  
+}
+  
+
+  
+function fmtSize(b) {
+  
+  return b < 1048576 ? (b/1024).toFixed(1)+" KB" : (b/1048576).toFixed(1)+" MB";
+  
+}
+  
+
+  
+function setFile(f) {
+  
+  selectedFile        = f;
+  
+  fiName.textContent  = f.name;
+  
+  fiSize.textContent  = fmtSize(f.size);
+  
+  fileInfo.style.display = "flex";
+  
+  submitBtn.disabled  = false;
+  
+  resultBox.style.display = "none";
+  
+}
+  
+
+  
+function clearFile() {
+  
+  selectedFile = null;
+  
+  fileInput.value = "";
+  
+  fileInfo.style.display = "none";
+  
+  submitBtn.disabled = true;
+  
+}
+  
+
+  
+fileInput.addEventListener("change", e => { if (e.target.files[0]) setFile(e.target.files[0]); });
+  
+fiRemove.addEventListener("click",   clearFile);
+  
+
+  
+dropzone.addEventListener("dragover",  e => { e.preventDefault(); dropzone.classList.add("drag-over"); });
+  
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag-over"));
+  
+dropzone.addEventListener("drop", e => {
+  
+  e.preventDefault(); dropzone.classList.remove("drag-over");
+  
+  const f = e.dataTransfer.files[0];
+  
+  if (f) { fileInput.files = e.dataTransfer.files; setFile(f); }
+  
+});
+  
+
+  
+// Loader cycling messages
+  
+const IMAGE_MSGS = ["Uploading image…","Running ResNet50…","Generating heatmap…","Finalising…"];
+  
+const VIDEO_MSGS = ["Uploading video…","Extracting frames…","Running MViTv2…","Aggregating scores…"];
+  
+let msgTimer;
+  
+function startLoader() {
+  
+  loader.style.display = "flex";
+  
+  const msgs = mode === "image" ? IMAGE_MSGS : VIDEO_MSGS;
+  
+  let i = 0;
+  
+  loaderMsg.textContent = msgs[0];
+  
+  msgTimer = setInterval(() => { i = (i+1) % msgs.length; loaderMsg.textContent = msgs[i]; }, 1800);
+  
+}
+  
+function stopLoader() { clearInterval(msgTimer); loader.style.display = "none"; }
+  
+
+  
+// Render
+  
+function renderResult(data, isImage) {
+  
+  const isReal = isImage
+  
+    ? data.prediction === "Real"
+  
+    : data.verdict    === "Real";
+  
+
+  
+  const label = isImage ? data.prediction : data.verdict;
+  
+  const conf  = isImage ? data.confidence : data.confidence;
+  
+  const cls   = isReal  ? "real" : "fake";
+  
+
+  
+  document.getElementById("result-header").className = "result-header " + cls;
+  
+  document.getElementById("verdict-icon").textContent = isReal ? "✅" : "⚠️";
+  
+  document.getElementById("verdict-type").className   = "verdict-type " + cls;
+  
+  document.getElementById("verdict-text").textContent = label === "Real" ? "Authentic" : (isImage ? "Fake Detected" : "Deepfake Detected");
+  
+
+  
+  document.getElementById("conf-pct").textContent = conf + "%";
+  
+  const fill = document.getElementById("conf-fill");
+  
+  fill.className = "conf-fill " + cls;
+  
+  setTimeout(() => fill.style.width = conf + "%", 80);
+  
+
+  
+  document.getElementById("meta-file").textContent  = (data.filename||"").length > 22 ? data.filename.slice(0,19)+"…" : data.filename;
+  
+  document.getElementById("meta-model").textContent = isImage ? "ResNet50" : "MViTv2";
+  
+  document.getElementById("mock-badge").style.display = data.mock_mode ? "inline-flex" : "none";
+  
+
+  
+  // Video extras
+  
+  document.getElementById("meta-frames-item").style.display = isImage ? "none" : "flex";
+  
+  document.getElementById("frames-section").style.display   = isImage ? "none" : "block";
+  
+  document.getElementById("heatmap-section").style.display  = isImage ? "block" : "none";
+  
+
+  
+  if (!isImage && data.per_frame_scores) {
+  
+    document.getElementById("meta-frames").textContent = data.frames_analyzed;
+  
+    const container = document.getElementById("frame-bars");
+  
+    container.innerHTML = "";
+  
+    data.per_frame_scores.forEach(s => {
+  
+      const bar = document.createElement("div");
+  
+      bar.className    = "frame-bar";
+  
+      bar.style.background = s > 50 ? "rgba(255,78,106,.7)" : "rgba(0,245,196,.6)";
+  
+      bar.style.height     = Math.max(6, s) + "%";
+  
+      bar.setAttribute("data-tip", s.toFixed(1)+"%");
+  
+      container.appendChild(bar);
+  
+    });
+  
+  }
+  
+
+  
+  if (isImage) {
+  
+    const heatSec = document.getElementById("heatmap-section");
+  
+    const heatImg = document.getElementById("heatmap-img");
+  
+    if (data.explanation_image) {
+  
+      heatImg.src = "data:image/png;base64," + data.explanation_image;
+  
+      heatSec.style.display = "block";
+  
+    } else {
+  
+      heatSec.style.display = "none";
+  
+    }
+  
+  }
+  
+
+  
+  resultBox.style.display = "block";
+  
+}
+  
+
+  
+// Submit
+  
+submitBtn.addEventListener("click", async () => {
+  
+  if (!selectedFile) return;
+  
+  submitBtn.disabled = true;
+  
+  resultBox.style.display = "none";
+  
+  startLoader();
+  
+
+  
+  const form     = new FormData();
+  
+  form.append("file", selectedFile);
+  
+  const endpoint = mode === "image" ? `${API}/predict/image` : `${API}/predict/video`;
+  
+
+  
+  try {
+  
+    const res  = await fetch(endpoint, { method: "POST", body: form });
+  
+    const data = await res.json();
+  
+    if (!res.ok) throw new Error(data.detail || "Server error");
+  
+    renderResult(data, mode === "image");
+  
+  } catch (err) {
+  
+    alert("Error: " + err.message);
+  
+  } finally {
+  
+    stopLoader();
+  
+    submitBtn.disabled = false;
+  
+  }
+  
+});
+  
+
+  
+// Init
+  
+setMode("image");
+  
+</script></body></html>

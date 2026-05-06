@@ -1,0 +1,10 @@
+fastapi
+ uvicorn[standard]
+ python-multipart
+ torch
+ torchvision
+ timm
+ opencv-python-headless
+ Pillow
+ numpy
+ grad-cam
